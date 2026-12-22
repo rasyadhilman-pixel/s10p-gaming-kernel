@@ -1,0 +1,90 @@
+name: Build S10+ Gaming Kernel (beyond2lte)
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_tag:
+        description: "Label versi file zip"
+        required: true
+        default: "v1.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+        with:
+          ref: gaming-4.14
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache cpio curl flex \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi git \
+            libelf-dev libncurses-dev libssl-dev lz4 python3 \
+            rsync tar unzip zip zstd
+
+      - name: Download Neutron Clang via AntMan
+        run: |
+          mkdir -p "$HOME/toolchains/neutron-clang"
+          cd "$HOME/toolchains/neutron-clang"
+          curl -LO "https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman"
+          chmod +x antman
+          ./antman -S --noconfirm --noprogress
+
+      - name: Verify Submodule & Compile Kernel
+        env:
+          KBUILD_BUILD_USER: ${{ github.actor }}
+          KBUILD_BUILD_HOST: github-actions
+          CC: clang
+          CXX: clang++
+        run: |
+          export PATH="$HOME/toolchains/neutron-clang/bin:$PATH"
+          clang --version
+
+          echo "=== Isi submodule KernelSU-Next ==="
+          ls -la KernelSU-Next
+
+          make -C . O=out ARCH=arm64 SUBARCH=arm64 exynos9820-beyond2lte_defconfig LLVM=1
+          make -C . O=out ARCH=arm64 SUBARCH=arm64 olddefconfig LLVM=1
+
+          echo "=== Verifikasi config gaming di out/.config ==="
+          grep -E '^(# )?(CONFIG_LOCALVERSION=|CONFIG_HZ=|CONFIG_HZ_300(=| )|CONFIG_PELT_UTIL_HALFLIFE_8(=| )|CONFIG_TCP_CONG_BBR(=| )|CONFIG_DEFAULT_BBR(=| )|CONFIG_DEFAULT_TCP_CONG=|CONFIG_KSM(=| )|CONFIG_DEBUG_INFO(=| )|CONFIG_DEBUG_FS=|CONFIG_KSU=|CONFIG_KSU_SUSFS=|CONFIG_SECURITY_SELINUX_DEVELOP=)' out/.config || true
+
+          make -j"$(nproc)" -C . O=out ARCH=arm64 SUBARCH=arm64 LLVM=1
+
+      - name: Package Flashable Zip (AnyKernel)
+        env:
+          KERNEL_TAG: ${{ inputs.kernel_tag }}
+        run: |
+          if [ ! -f "out/arch/arm64/boot/Image" ]; then
+            echo "ERROR: out/arch/arm64/boot/Image tidak ditemukan!"
+            exit 1
+          fi
+
+          git clone --depth=1 https://github.com/Lordify97/Anykernel.git ak3
+          cp out/arch/arm64/boot/Image ak3/Image
+          sed -i "s/^device\.name1=.*/device.name1=beyond2lte/" ak3/anykernel.sh
+
+          echo "=== Cek device.name & supported.versions di anykernel.sh ==="
+          grep -nE "device\.name|supported\.versions" ak3/anykernel.sh || true
+
+          cd ak3
+          ZIP_NAME="S10pGaming-beyond2lte-${KERNEL_TAG}-${{ github.run_number }}.zip"
+          zip -r9 "../${ZIP_NAME}" . -x ".git*" "README.md*"
+          cd ..
+          sha256sum "${ZIP_NAME}" > "${ZIP_NAME}.sha256"
+
+      - name: Upload Flashable Zip Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: S10pGaming-beyond2lte-${{ inputs.kernel_tag }}
+          path: |
+            S10pGaming-beyond2lte-*.zip
+            S10pGaming-beyond2lte-*.zip.sha256
