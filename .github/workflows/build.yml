@@ -21,6 +21,29 @@ jobs:
           fetch-depth: 1
           submodules: recursive
 
+      - name: Unshallow KernelSU-Next Submodule
+        run: |
+          if [ -d "KernelSU-Next" ]; then
+            echo "=== Status shallow sebelum unshallow ==="
+            IS_SHALLOW="$(git -C KernelSU-Next rev-parse --is-shallow-repository || echo false)"
+            echo "is-shallow: $IS_SHALLOW"
+            if [ "$IS_SHALLOW" = "true" ]; then
+              git -C KernelSU-Next fetch --unshallow --tags || git -C KernelSU-Next fetch --unshallow
+            else
+              git -C KernelSU-Next fetch --tags || true
+            fi
+            KSU_COUNT="$(git -C KernelSU-Next rev-list --count HEAD)"
+            echo "=== Info Commit & Tag KernelSU-Next ==="
+            echo "Commit count: $KSU_COUNT"
+            echo "Perkiraan KSU_VERSION: $((30000 + KSU_COUNT + 200))"
+            git -C KernelSU-Next describe --tags --abbrev=0 || true
+            git -C KernelSU-Next log -1 --oneline
+            if [ "$KSU_COUNT" -le 10 ]; then
+              echo "ERROR: Submodule KernelSU-Next masih shallow (commit count: $KSU_COUNT)!"
+              exit 1
+            fi
+          fi
+
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
