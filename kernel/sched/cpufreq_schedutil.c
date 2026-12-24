@@ -637,26 +637,10 @@ static void sugov_irq_work(struct irq_work *irq_work)
 /************************ Governor externals ***********************/
 static void update_min_rate_limit_ns(struct sugov_policy *sg_policy);
 void sugov_update_rate_limit_us(struct cpufreq_policy *policy,
-			int up_rate_limit_ms, int down_rate_limit_ms)
+				int up_rate_limit_ms, int down_rate_limit_ms)
 {
-	struct sugov_policy *sg_policy;
-	struct sugov_tunables *tunables;
-
-	sg_policy = policy->governor_data;
-	if (!sg_policy)
-		return;
-
-	tunables = sg_policy->tunables;
-	if (!tunables)
-		return;
-
-	tunables->up_rate_limit_us = (unsigned int)(up_rate_limit_ms * USEC_PER_MSEC);
-	tunables->down_rate_limit_us = (unsigned int)(down_rate_limit_ms * USEC_PER_MSEC);
-
-	sg_policy->up_rate_delay_ns = up_rate_limit_ms * NSEC_PER_MSEC;
-	sg_policy->down_rate_delay_ns = down_rate_limit_ms * NSEC_PER_MSEC;
-
-	update_min_rate_limit_ns(sg_policy);
+	/* Disabled so manual up/down_rate_limit_us stays unlocked */
+	return;
 }
 
 int sugov_sysfs_add_attr(struct cpufreq_policy *policy, const struct attribute *attr)
