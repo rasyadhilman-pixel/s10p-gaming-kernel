@@ -345,24 +345,8 @@ void sugov_update_rate_limit_us(struct cpufreq_policy *policy,
 			int up_rate_limit_ms, int down_rate_limit_ms);
 static void freqvar_rate_limit_update(int cpu, int new_freq)
 {
-	struct freqvar_rate_limit *rate_limit;
-	int up_rate_limit, down_rate_limit;
-	struct cpufreq_policy *policy;
-
-	rate_limit = per_cpu(freqvar_rate_limit, cpu);
-	if (!rate_limit)
-		return;
-
-	up_rate_limit = freqvar_get_value(new_freq, rate_limit->up_table);
-	down_rate_limit = freqvar_get_value(new_freq, rate_limit->down_table);
-
-	policy = cpufreq_cpu_get(cpu);
-	if (!policy)
-		return;
-
-	sugov_update_rate_limit_us(policy, up_rate_limit, down_rate_limit);
-
-	cpufreq_cpu_put(policy);
+	/* Disable freqvar override so manual up/down_rate_limit_us stays unlocked */
+	return;
 }
 
 static void freqvar_rate_limit_free(struct freqvar_rate_limit *rate_limit)
