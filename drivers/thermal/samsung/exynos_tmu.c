@@ -1080,7 +1080,7 @@ static int exynos_map_dt_data(struct platform_device *pdev)
 
 	data->balance_offset = DEFAULT_BALANCE_OFFSET;
 
-	data->hotplug_enable = of_property_read_bool(pdev->dev.of_node, "hotplug_enable");
+		data->hotplug_enable = false; /* Force disable DTM thermal hotplug */
 	if (data->hotplug_enable) {
 		dev_info(&pdev->dev, "thermal zone use hotplug function \n");
 		of_property_read_u32(pdev->dev.of_node, "hotplug_in_threshold",
