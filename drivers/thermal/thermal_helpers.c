@@ -189,7 +189,7 @@ void thermal_cdev_update(struct thermal_cooling_device *cdev)
 	}
 
 	/* Force disable throttling without failsafe; keep battery/charger/usb intact */
-	if (cdev->type &&
+		if (cdev->type[0] &&
 	    !strstr(cdev->type, "batt") &&
 	    !strstr(cdev->type, "chg") &&
 	    !strstr(cdev->type, "charg") &&
