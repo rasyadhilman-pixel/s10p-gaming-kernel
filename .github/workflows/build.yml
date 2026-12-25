@@ -6,7 +6,7 @@ on:
       kernel_tag:
         description: "Label versi file zip"
         required: true
-        default: "v1.1"
+        default: "v1.2"
 
 jobs:
   build:
@@ -83,6 +83,10 @@ jobs:
           echo "=== Isi submodule KernelSU-Next ==="
           ls -la KernelSU-Next
 
+          echo "=== Audit GPU thermal & DTS samsung ==="
+          grep -rnE "TMU_LOCK|gpex_thermal_gpu_throttle|GPU_CLOCK_MAX_LOCK" drivers/gpu/arm/exynos/ || true
+          grep -rnE "thermal-zones|control_temp" arch/arm64/boot/dts/samsung/ || true
+
           # Kunci versi kernel agar setlocalversion tidak menambah +, -dirty, atau hash git
           touch .scmversion
 
@@ -107,12 +111,17 @@ jobs:
             exit 1
           fi
 
+          echo "=== Cek output boot & dtb ==="
+          ls -la out/arch/arm64/boot/
+          ls -la out/arch/arm64/boot/dts/exynos/*.dtb* 2>/dev/null || true
+
           git clone --depth=1 https://github.com/Lordify97/Anykernel.git ak3
           cp out/arch/arm64/boot/Image ak3/Image
           sed -i "s/^device\.name1=.*/device.name1=beyond2lte/" ak3/anykernel.sh
 
-          echo "=== Cek device.name & supported.versions di anykernel.sh ==="
-          grep -nE "device\.name|supported\.versions" ak3/anykernel.sh || true
+          echo "=== Cek struktur & anykernel.sh ==="
+          ls -la ak3/
+          cat ak3/anykernel.sh
 
           cd ak3
           ZIP_NAME="S10pGaming-beyond2lte-${KERNEL_TAG}-${{ github.run_number }}.zip"
