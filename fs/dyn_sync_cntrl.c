@@ -96,8 +96,7 @@ static int dyn_fsync_panic_event(struct notifier_block *this,
 		unsigned long event, void *ptr)
 {
 	suspend_active = false;
-	dyn_fsync_force_flush();
-	pr_warn("dynamic fsync: panic - force flush!\n");
+	pr_warn("dynamic fsync: panic - skip flush in atomic context\n");
 
 	return NOTIFY_DONE;
 }
