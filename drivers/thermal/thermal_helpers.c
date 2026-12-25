@@ -187,6 +187,20 @@ void thermal_cdev_update(struct thermal_cooling_device *cdev)
 		if (instance->target > target)
 			target = instance->target;
 	}
+
+	/* Force disable throttling without failsafe; keep battery/charger/usb intact */
+	if (cdev->type &&
+	    !strstr(cdev->type, "batt") &&
+	    !strstr(cdev->type, "chg") &&
+	    !strstr(cdev->type, "charg") &&
+	    !strstr(cdev->type, "usb") &&
+	    !strstr(cdev->type, "BATT") &&
+	    !strstr(cdev->type, "CHG") &&
+	    !strstr(cdev->type, "CHARG") &&
+	    !strstr(cdev->type, "USB")) {
+		target = 0;
+	}
+
 	cdev->ops->set_cur_state(cdev, target);
 	cdev->updated = true;
 	mutex_unlock(&cdev->lock);
